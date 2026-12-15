@@ -1,6 +1,7 @@
 import 'package:buswatch_campus/data/bus_repository.dart';
 import 'package:buswatch_campus/data/db_helper.dart';
 import 'package:buswatch_campus/models/report.dart';
+import 'package:buswatch_campus/screens/add_report_screen.dart';
 import 'package:buswatch_campus/services/eta_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -40,6 +41,31 @@ void main() {
 
     test('no previous report on the line is accepted', () {
       expect(EtaCalculator.canReport(now: now), Duration.zero);
+    });
+  });
+
+  group('antiSpamMessage', () {
+    test('formats minutes and seconds', () {
+      expect(
+        antiSpamMessage(const Duration(seconds: 85)),
+        'Un signalement a déjà été fait sur cette ligne. '
+        'Réessayez dans 1 min 25 s.',
+      );
+    });
+
+    test('formats under a minute as seconds only', () {
+      expect(antiSpamMessage(const Duration(seconds: 45)), endsWith('45 s.'));
+      expect(
+        antiSpamMessage(const Duration(seconds: 45)),
+        isNot(contains('min')),
+      );
+    });
+
+    test('formats an exact minute', () {
+      expect(
+        antiSpamMessage(const Duration(seconds: 120)),
+        endsWith('2 min 0 s.'),
+      );
     });
   });
 

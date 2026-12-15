@@ -56,7 +56,7 @@ class FormSectionTitle extends StatelessWidget {
   }
 }
 
-/// Vertical list of bus lines with a single selection.
+/// Dropdown used to pick the bus line.
 class LineSelector extends StatelessWidget {
   const LineSelector({
     super.key,
@@ -78,92 +78,74 @@ class LineSelector extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
+    BusLine? current;
+    for (final BusLine line in lines) {
+      if (line.id == selectedId) current = line;
+    }
+
+    final OutlineInputBorder border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(15),
+      borderSide: const BorderSide(color: AppColors.cardBorder),
+    );
+
+    return DropdownButtonFormField<BusLine>(
+      initialValue: current,
+      isExpanded: true,
+      decoration: InputDecoration(
+        hintText: 'Choisir une ligne',
+        filled: true,
+        fillColor: Colors.white,
+        border: border,
+        enabledBorder: border,
+      ),
+      items: [
         for (final BusLine line in lines)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _LineTile(
-              line: line,
-              selected: line.id == selectedId,
-              onTap: () => onSelected(line),
+          DropdownMenuItem<BusLine>(
+            value: line,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorFromHex(line.colorHex).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    line.code,
+                    style: TextStyle(
+                      color: colorFromHex(line.colorHex),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    line.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.navy,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
+      onChanged: (line) {
+        if (line != null) onSelected(line);
+      },
     );
   }
 }
 
-class _LineTile extends StatelessWidget {
-  const _LineTile({
-    required this.line,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final BusLine line;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = colorFromHex(line.colorHex);
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(15),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.08) : Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: selected ? color : Colors.grey.shade200,
-            width: selected ? 1.6 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Text(
-                line.code,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Text(
-                line.name,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.navy,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Icon(
-              selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-              color: selected ? color : Colors.grey.shade400,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Vertical list of stops for the selected line.
+/// Stops of the selected line as choice chips.
 class StopSelector extends StatelessWidget {
   const StopSelector({
     super.key,
@@ -178,62 +160,46 @@ class StopSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    if (stops.isEmpty) {
+      return Text(
+        'Aucun arrêt disponible pour cette ligne.',
+        style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+      );
+    }
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
       children: [
         for (final BusStop stop in stops)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => onSelected(stop),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: selectedId == stop.id
-                      ? AppColors.primaryBlue.withValues(alpha: 0.08)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: selectedId == stop.id
-                        ? AppColors.primaryBlue
-                        : Colors.grey.shade200,
-                    width: selectedId == stop.id ? 1.5 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_rounded,
-                      color: selectedId == stop.id
-                          ? AppColors.primaryBlue
-                          : Colors.grey,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        stop.name,
-                        style: TextStyle(
-                          color: AppColors.navy,
-                          fontSize: 14,
-                          fontWeight: selectedId == stop.id
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      selectedId == stop.id
-                          ? Icons.check_circle_rounded
-                          : Icons.circle_outlined,
-                      color: selectedId == stop.id
-                          ? AppColors.primaryBlue
-                          : Colors.grey.shade400,
-                    ),
-                  ],
-                ),
-              ),
+          ChoiceChip(
+            avatar: Icon(
+              Icons.location_on_rounded,
+              size: 18,
+              color: selectedId == stop.id
+                  ? AppColors.primaryBlue
+                  : Colors.grey.shade600,
             ),
+            label: Text(stop.name),
+            selected: selectedId == stop.id,
+            showCheckmark: false,
+            selectedColor: AppColors.primaryBlue.withValues(alpha: 0.10),
+            backgroundColor: Colors.white,
+            side: BorderSide(
+              color: selectedId == stop.id
+                  ? AppColors.primaryBlue
+                  : Colors.grey.shade300,
+              width: selectedId == stop.id ? 1.6 : 1,
+            ),
+            labelStyle: TextStyle(
+              fontSize: 13,
+              color: AppColors.navy,
+              fontWeight: selectedId == stop.id
+                  ? FontWeight.bold
+                  : FontWeight.w500,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            onSelected: (_) => onSelected(stop),
           ),
       ],
     );
