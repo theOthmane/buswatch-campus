@@ -59,6 +59,6 @@ Future<int> insertReport(
     'stop_id': stopId,
     'status': status,
     'crowd_level': crowdLevel,
-    'reported_at': (reportedAt ?? DateTime.now()).toIso8601String(),
+    'created_at': (reportedAt ?? DateTime.now()).toIso8601String(),
   });
 }

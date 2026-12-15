@@ -15,13 +15,13 @@ class StatusBadge extends StatelessWidget {
   static Color colorFor(String status) {
     switch (status) {
       case 'PASSAGE':
-        return Colors.green;
+        return const Color(0xFF1E9E6A);
       case 'COMPLET':
-        return Colors.orange;
+        return const Color(0xFFF0922B);
       case 'RETARD':
-        return Colors.deepOrange;
+        return const Color(0xFF7B4FD6);
       case 'PANNE':
-        return Colors.red;
+        return const Color(0xFFD93A3A);
       default:
         return AppColors.primaryBlue;
     }

@@ -155,10 +155,18 @@ class SubmitReportButton extends StatelessWidget {
     super.key,
     required this.isSaving,
     required this.onPressed,
+    this.enabled = true,
+    this.hint,
   });
 
   final bool isSaving;
   final VoidCallback onPressed;
+
+  /// False while a required field is still missing.
+  final bool enabled;
+
+  /// Message shown above the button (e.g. which fields are missing).
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -174,35 +182,52 @@ class SubmitReportButton extends StatelessWidget {
           ),
         ],
       ),
-      child: SizedBox(
-        width: double.infinity,
-        height: 54,
-        child: ElevatedButton.icon(
-          onPressed: isSaving ? null : onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryBlue,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: Colors.blueGrey,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hint != null && !isSaving)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                hint!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+              ),
             ),
-            elevation: 0,
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: (isSaving || !enabled) ? null : onPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: Colors.blueGrey,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                elevation: 0,
+              ),
+              icon: isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.send_rounded),
+              label: Text(
+                isSaving ? 'Enregistrement...' : 'Envoyer le signalement',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           ),
-          icon: isSaving
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(Icons.send_rounded),
-          label: Text(
-            isSaving ? 'Enregistrement...' : 'Envoyer le signalement',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-        ),
+        ],
       ),
     );
   }

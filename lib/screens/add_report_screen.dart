@@ -11,6 +11,17 @@ import '../widgets/report_choice_fields.dart';
 import '../widgets/report_form_fields.dart';
 import '../widgets/report_form_parts.dart';
 
+/// French anti-spam message with the remaining wait as minutes and seconds.
+String antiSpamMessage(Duration remaining) {
+  final int total = remaining.inSeconds < 1 ? 1 : remaining.inSeconds;
+  final int minutes = total ~/ 60;
+  final int seconds = total % 60;
+  final String time = minutes == 0 ? '$seconds s' : '$minutes min $seconds s';
+
+  return 'Un signalement a déjà été fait sur cette ligne. '
+      'Réessayez dans $time.';
+}
+
 /// Add-report form: line, stop, status and crowd level.
 ///
 /// [line] is optional: when the form is opened from a line's detail screen the
@@ -37,8 +48,8 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
   List<BusStop> stops = [];
 
   int? selectedStopId;
-  String selectedStatus = 'PASSAGE';
-  int crowdLevel = 1;
+  String? selectedStatus;
+  int? crowdLevel;
 
   bool isLoadingLines = false;
   bool isLoadingStops = false;
@@ -118,6 +129,12 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     }
   }
 
+  bool get isComplete =>
+      selectedLine != null &&
+      selectedStopId != null &&
+      selectedStatus != null &&
+      crowdLevel != null;
+
   void selectLine(BusLine line) {
     setState(() {
       selectedLine = line;
@@ -130,24 +147,11 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
 
   Future<void> submitReport() async {
     final BusLine? line = selectedLine;
+    final int? stopId = selectedStopId;
+    final String? status = selectedStatus;
+    final int? crowd = crowdLevel;
 
-    if (line == null) {
-      await showCenterMessage(
-        context: context,
-        message: 'Veuillez sélectionner une ligne.',
-        color: Colors.orange,
-        icon: Icons.warning_amber_rounded,
-      );
-      return;
-    }
-
-    if (selectedStopId == null) {
-      await showCenterMessage(
-        context: context,
-        message: 'Veuillez sélectionner un arrêt.',
-        color: Colors.orange,
-        icon: Icons.warning_amber_rounded,
-      );
+    if (line == null || stopId == null || status == null || crowd == null) {
       return;
     }
 
@@ -167,7 +171,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
 
         await showCenterMessage(
           context: context,
-          message: 'Veuillez attendre encore ${remaining.inSeconds} secondes.',
+          message: antiSpamMessage(remaining),
           color: Colors.orange.shade800,
           icon: Icons.timer_rounded,
         );
@@ -178,9 +182,9 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
       await widget.repository.addReport(
         Report(
           lineId: line.id!,
-          stopId: selectedStopId!,
-          status: selectedStatus,
-          crowdLevel: crowdLevel,
+          stopId: stopId,
+          status: status,
+          crowdLevel: crowd,
           reportedAt: DateTime.now(),
         ),
       );
@@ -355,7 +359,15 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                 ),
               ),
             ),
-            SubmitReportButton(isSaving: isSaving, onPressed: submitReport),
+            SubmitReportButton(
+              isSaving: isSaving,
+              onPressed: submitReport,
+              enabled: isComplete,
+              hint: isComplete
+                  ? null
+                  : 'Veuillez renseigner tous les champs : ligne, arrêt, '
+                        'état du bus et affluence.',
+            ),
           ],
         ),
       ),

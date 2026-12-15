@@ -109,81 +109,89 @@ class _LineDetailScreenState extends State<LineDetailScreen> {
 
   bool get hasRecentReport => etas.isNotEmpty;
 
-  StopEta? get nextStop {
-    for (final StopEta eta in etas) {
-      if (eta.isUpcoming) return eta;
-    }
+  BoxDecoration get _cardDecoration => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    border: Border.all(color: AppColors.cardBorder),
+  );
 
-    return null;
-  }
-
-  int? get minutesToNextStop {
-    final DateTime? time = nextStop?.time;
-    if (time == null) return null;
-
-    final int minutes = time.difference(DateTime.now()).inMinutes;
-
-    return minutes < 0 ? 0 : minutes;
-  }
-
-  String get reportedStopName {
-    final Report? report = latestReport;
-    if (report == null) return '';
-
-    for (final BusStop stop in stops) {
-      if (stop.id == report.stopId) return stop.name;
-    }
-
-    return '';
-  }
-
-  String get formattedReportDate {
-    final Report? report = latestReport;
-    if (report == null) return '';
-
-    final DateTime date = report.reportedAt.toLocal();
-    final String day = date.day.toString().padLeft(2, '0');
-    final String month = date.month.toString().padLeft(2, '0');
-    final String hour = date.hour.toString().padLeft(2, '0');
-    final String minute = date.minute.toString().padLeft(2, '0');
-
-    return '$day/$month/${date.year} à $hour:$minute';
-  }
-
-  Widget buildTimeline() {
-    if (stops.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: const Text('Aucun arrêt disponible pour cette ligne.'),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(17, 18, 17, 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        children: List.generate(stops.length, (index) {
-          return StopTimelineItem(
-            stop: stops[index],
-            isLast: index == stops.length - 1,
-            eta: etas.length == stops.length ? etas[index] : null,
-          );
-        }),
+  Widget _sectionHeading(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 19,
+        fontWeight: FontWeight.bold,
+        color: AppColors.navy,
       ),
     );
   }
 
+  /// Rows of the page, built lazily by the outer ListView.builder.
+  List<Widget Function()> _buildRows() {
+    final StopEta? next = EtaCalculator.nextStop(etas);
+
+    return [
+      () => LineRouteHeader(line: widget.line),
+      () => const SizedBox(height: 16),
+      () => NextBusCard(
+        report: latestReport,
+        hasRecentReport: hasRecentReport,
+        next: next,
+        minutesToNext: EtaCalculator.minutesToNextStop(
+          etas: etas,
+          now: DateTime.now(),
+        ),
+      ),
+      () => const SizedBox(height: 22),
+      () => _sectionHeading('Informations du bus'),
+      () => const SizedBox(height: 12),
+      () => LastPositionCard(
+        report: latestReport,
+        hasRecentReport: hasRecentReport,
+        stopName: EtaCalculator.reportedStopName(
+          report: latestReport,
+          stops: stops,
+        ),
+        formattedDate: EtaCalculator.formatReportDate(latestReport),
+      ),
+      () => const SizedBox(height: 22),
+      () => _sectionHeading('Itinéraire de la ligne'),
+      () => const SizedBox(height: 5),
+      () => Text(
+        '${stops.length} arrêts sur cet itinéraire',
+        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+      ),
+      () => const SizedBox(height: 12),
+      if (stops.isEmpty)
+        () => Container(
+          padding: const EdgeInsets.all(20),
+          decoration: _cardDecoration,
+          child: const Text('Aucun arrêt disponible pour cette ligne.'),
+        )
+      else
+        () => Container(
+          padding: const EdgeInsets.fromLTRB(17, 18, 17, 6),
+          decoration: _cardDecoration,
+          child: ListView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: stops.length,
+            itemBuilder: (context, index) => StopTimelineItem(
+              stop: stops[index],
+              isLast: index == stops.length - 1,
+              eta: etas.length == stops.length ? etas[index] : null,
+            ),
+          ),
+        ),
+      () => const SizedBox(height: 15),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final List<Widget Function()> rows = _buildRows();
+
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
       appBar: AppBar(
@@ -215,52 +223,11 @@ class _LineDetailScreenState extends State<LineDetailScreen> {
           : RefreshIndicator(
               color: AppColors.primaryBlue,
               onRefresh: loadBusInfo,
-              child: ListView(
+              child: ListView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 25),
-                children: [
-                  LineRouteHeader(line: widget.line),
-                  const SizedBox(height: 16),
-                  NextBusCard(
-                    report: latestReport,
-                    hasRecentReport: hasRecentReport,
-                    next: nextStop,
-                    minutesToNext: minutesToNextStop,
-                  ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'Informations du bus',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  LastPositionCard(
-                    report: latestReport,
-                    hasRecentReport: hasRecentReport,
-                    stopName: reportedStopName,
-                    formattedDate: formattedReportDate,
-                  ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'Itinéraire de la ligne',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    '${stops.length} arrêts sur cet itinéraire',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                  ),
-                  const SizedBox(height: 12),
-                  buildTimeline(),
-                  const SizedBox(height: 15),
-                ],
+                itemCount: rows.length,
+                itemBuilder: (context, index) => rows[index](),
               ),
             ),
       bottomNavigationBar: SafeArea(

@@ -46,7 +46,7 @@ class DemoSeeder {
             'stop_id': stopIds[report.stopOrder - 1],
             'status': report.status,
             'crowd_level': report.crowd,
-            'reported_at': now
+            'created_at': now
                 .subtract(Duration(minutes: report.minutesAgo))
                 .toIso8601String(),
           });
@@ -69,7 +69,7 @@ class DemoSeeder {
         (name: 'Cité Universitaire', mins: 8),
         (name: 'Faculté des Sciences', mins: 4),
       ],
-      reports: [(stopOrder: 2, status: 'PASSAGE', crowd: 2, minutesAgo: 5)],
+      reports: [(stopOrder: 2, status: 'PASSAGE', crowd: 2, minutesAgo: 0)],
     ),
     _SeedLine(
       code: 'L14',

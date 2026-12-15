@@ -24,7 +24,7 @@ trouve et s'il est plein. BusWatch Campus centralise et partage ces informations
 
 | Écran | Contenu |
 |---|---|
-| Accueil | Bannière d'accueil, statistiques, recherche, liste des lignes, signalements récents, FAB « Signaler un bus » |
+| Accueil | Bannière d'accueil, recherche, liste des lignes, signalements récents, FAB « Signaler un bus » |
 | Lignes | Recherche dédiée (code, nom, arrêt) et liste complète |
 | Détail d'une ligne | En-tête de trajet, carte « Prochain bus », dernier signalement, timeline avec ETA par arrêt et mentions « Passé » |
 | Signalement | Choix de la ligne (ou ligne fixée depuis le détail), arrêt, état, affluence, compte à rebours anti-spam |
@@ -36,9 +36,9 @@ formulaire. Les exceptions techniques ne sont envoyées que dans `debugPrint`.
 
 | Membre | Partie | Branche | Fichiers principaux |
 |---|---|---|---|
-| Membre 1 | UI / Accueil | `feat/ui-home` | `main.dart`, `theme/`, `screens/home_screen.dart`, `screens/home_tab.dart`, `screens/lines_tab.dart`, `services/line_search.dart`, widgets d'accueil, `test/search_test.dart` |
-| Membre 2 | ETA / SQLite | `feat/eta-sqlite` | `models/`, `data/` (db_helper, demo_seeder, bus_repository), `services/eta_calculator.dart`, `screens/line_detail_screen.dart`, widgets de détail, tests associés |
-| Membre 3 | Formulaire / anti-spam | `feat/report-form` | `screens/add_report_screen.dart`, `widgets/status_badge.dart`, `widgets/crowd_chip.dart`, champs du formulaire, `test/anti_spam_test.dart` |
+| À compléter (nom de l'étudiant) | UI / Accueil | `feat/ui-home` | `main.dart`, `theme/`, `screens/home_screen.dart`, `screens/home_tab.dart`, `screens/lines_tab.dart`, `services/line_search.dart`, widgets d'accueil, `test/search_test.dart` |
+| À compléter (nom de l'étudiant) | ETA / SQLite | `feat/eta-sqlite` | `models/`, `data/` (db_helper, demo_seeder, bus_repository), `services/eta_calculator.dart`, `screens/line_detail_screen.dart`, widgets de détail, tests associés |
+| À compléter (nom de l'étudiant) | Formulaire / anti-spam | `feat/report-form` | `screens/add_report_screen.dart`, `widgets/status_badge.dart`, `widgets/crowd_chip.dart`, champs du formulaire, `test/anti_spam_test.dart` |
 
 Le propriétaire du dépôt (`theOthmane`) fusionne les Pull Requests et prépare les
 livrables. **Les noms complets des membres sont à confirmer avant la soutenance**
@@ -52,8 +52,8 @@ livrables. **Les noms complets des membres sont à confirmer avant la soutenance
 | `material_ui` | Interface Material 3 |
 | `sqflite`, `path` | Base de données SQLite locale et chemins |
 | `intl` | Formatage des heures `HH:mm` |
+| `cupertino_icons` | Icônes iOS |
 | `sqflite_common_ffi` (dev) | Tests SQLite sur ordinateur (`sqflite_common_ffi`) |
-| `sqflite_common_ffi_web` | SQLite en WebAssembly pour le navigateur (IndexedDB) |
 | `flutter_lints`, `flutter_test` | Lints et tests |
 
 ## 5. Architecture
@@ -79,12 +79,12 @@ API du repository : `getLines`, `getStops`, `getStopsByLine`, `getLatestReport`,
 
 ## 6. Base de données
 
-Schéma v2 (recréé lors d'une mise à jour — l'application n'est pas encore publiée) :
+Schéma v3 (recréé lors d'une mise à jour — l'application n'est pas encore publiée) :
 
 - `bus_lines` : `code`, `name`, `start_point`, `end_point`, `color_hex`.
 - `bus_stops` : `line_id`, `name`, `stop_order`, `mins_from_prev`.
 - `reports` : `line_id`, `stop_id`, `status` (PASSAGE/COMPLET/RETARD/PANNE),
-  `crowd_level` (1–3), `reported_at`.
+  `crowd_level` (1–3), `created_at` (date du signalement, texte ISO-8601).
 
 Données de démonstration : 5 lignes de 5 à 7 arrêts et 4 signalements récents.
 La ligne L12 « Gare — Centre-Ville — EST Nador » sert d'exemple :
@@ -97,8 +97,9 @@ La ligne L12 « Gare — Centre-Ville — EST Nador » sert d'exemple :
 | Cité Universitaire | 8 |
 | Faculté des Sciences | 4 |
 
-Un signalement est considéré récent pendant **30 minutes** ; plus ancien, il est
-exclu des signalements récents et traité comme absent par l'UI.
+Les signalements récents de l'accueil sont les derniers signalements toutes lignes
+confondues (plus récent d'abord), sans limite d'âge. Pour l'ETA, la fenêtre « récente »
+est la constante `reportMaxAge` (**30 minutes**) ; au-delà, le signalement est traité comme absent.
 
 ## 7. Règles ETA
 
@@ -109,6 +110,7 @@ heure `DateTime?` et un état `passed` / `current` / `upcoming`.
 - L'arrêt courant et les suivants affichent l'heure estimée `HH:mm`.
 - Exemple vérifié par test : signalement à Centre-Ville à 08:10 →
   Bibliothèque 08:16, Cité Universitaire 08:24, Faculté des Sciences 08:28.
+- Le signalement le plus récent de la ligne fait foi ; l'état et l'affluence n'influent pas sur l'ETA.
 - Un signalement plus vieux que 30 minutes ne produit aucune ETA : l'écran
   affiche « Aucun signalement récent ».
 
@@ -124,7 +126,7 @@ Les données sont stockées localement et ne sont pas partagées entre appareils
 ## 9. Installation et exécution
 
 Prérequis : Flutter SDK (Dart 3.14+), Android Studio ou VS Code, JDK/SDK Android
-pour l'APK, Chrome pour la démo navigateur.
+pour l'APK.
 
 ```bash
 git clone https://github.com/theOthmane/buswatch-campus.git
@@ -134,21 +136,31 @@ flutter pub get
 
 ```bash
 flutter run                            # émulateur / appareil Android
-flutter run -d chrome --web-port 8080  # démo dans le navigateur
-flutter test                           # 32 tests
+flutter test                           # 38 tests
 flutter analyze                        # No issues found!
 ```
 
-Pour le web, les fichiers `web/sqlite3.wasm` et `web/sqflite_sw.js` sont fournis
-dans le dépôt (générés par `dart run sqflite_common_ffi_web:setup`).
-
 ### APK de release
+
+APK prêt à installer : [Releases → v1.0.0 → `app-release.apk`](https://github.com/theOthmane/buswatch-campus/releases/latest).
+
+Pour le reconstruire :
 
 ```bash
 flutter build apk --release
 ```
 
 Sortie : `build/app/outputs/flutter-apk/app-release.apk`
+
+### Captures d'écran
+
+| Accueil | Détail de ligne (ETA) | Lignes |
+|---|---|---|
+| ![Accueil](demo/screenshots/01-home.png) | ![Détail](demo/screenshots/02-line-detail.png) | ![Lignes](demo/screenshots/03-lines-tab.png) |
+
+| Formulaire de signalement | Blocage anti-spam |
+|---|---|
+| ![Formulaire](demo/screenshots/04-report-form.png) | ![Anti-spam](demo/screenshots/05-anti-spam.png) |
 
 ## 10. Workflow Git
 
@@ -158,8 +170,6 @@ Sortie : `build/app/outputs/flutter-apk/app-release.apk`
 - Ordre de fusion : `feat/eta-sqlite` → `feat/ui-home` → `feat/report-form`.
 - Après chaque fusion : `git pull`, `flutter pub get`, `flutter test`.
 
-Le guide détaillé est dans `GUIDE.md` à la racine du dépôt.
-
 ## 11. Limites et perspectives
 
 - Données locales uniquement : pas de synchronisation entre appareils.
@@ -167,6 +177,10 @@ Le guide détaillé est dans `GUIDE.md` à la racine du dépôt.
 - Les signalements de démonstration vieillissent : après ~30 minutes, relancer
   l'application avec les données effacées ou publier un signalement frais avant
   la démo.
+- Pour reproduire l'exemple L12 : effacer les données de l'application, régler
+  l'horloge de l'appareil ou de l'émulateur sur 08:10 avant le premier lancement,
+  puis ouvrir L12. La timeline affiche Passé / 08:10 / 08:16 / 08:24 / 08:28.
+  `test/eta_calculator_test.dart` vérifie les mêmes valeurs.
 - Perspectives : Firebase (Firestore + Auth), votes +1/−1 avec masquage à −3,
   statistiques `fl_chart`, comptes utilisateurs, localisation GPS.
 

@@ -1,8 +1,42 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import 'status_badge.dart';
 
-/// Four statuses, as a two-by-two grid of selectable tiles.
+ChoiceChip _chip({
+  required String label,
+  required IconData icon,
+  required Color color,
+  required bool selected,
+  required VoidCallback onTap,
+}) {
+  return ChoiceChip(
+    avatar: Icon(
+      icon,
+      size: 18,
+      color: selected ? color : Colors.grey.shade600,
+    ),
+    label: Text(label),
+    selected: selected,
+    showCheckmark: false,
+    checkmarkColor: color,
+    selectedColor: color.withValues(alpha: 0.12),
+    backgroundColor: Colors.white,
+    side: BorderSide(
+      color: selected ? color : Colors.grey.shade300,
+      width: selected ? 1.6 : 1,
+    ),
+    labelStyle: TextStyle(
+      fontSize: 13,
+      fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+      color: selected ? color : AppColors.navy,
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    onSelected: (_) => onTap(),
+  );
+}
+
+/// Four statuses as choice chips; each pairs an icon and a label with its colour.
 class StatusSelector extends StatelessWidget {
   const StatusSelector({
     super.key,
@@ -10,110 +44,36 @@ class StatusSelector extends StatelessWidget {
     required this.onSelected,
   });
 
-  final String selected;
+  final String? selected;
   final ValueChanged<String> onSelected;
 
-  static const List<({String value, String label, IconData icon, Color color})>
-  _options = [
-    (
-      value: 'PASSAGE',
-      label: 'En passage',
-      icon: Icons.check_circle_outline,
-      color: Colors.green,
-    ),
-    (
-      value: 'COMPLET',
-      label: 'Complet',
-      icon: Icons.people_alt_rounded,
-      color: Colors.orange,
-    ),
-    (
-      value: 'RETARD',
-      label: 'En retard',
-      icon: Icons.access_time_rounded,
-      color: Colors.deepOrange,
-    ),
-    (
-      value: 'PANNE',
-      label: 'En panne',
-      icon: Icons.warning_amber_rounded,
-      color: Colors.red,
-    ),
+  static const List<({String value, String label, IconData icon})> _options = [
+    (value: 'PASSAGE', label: 'En passage', icon: Icons.check_circle_outline),
+    (value: 'COMPLET', label: 'Complet', icon: Icons.people_alt_rounded),
+    (value: 'RETARD', label: 'En retard', icon: Icons.access_time_rounded),
+    (value: 'PANNE', label: 'En panne', icon: Icons.warning_amber_rounded),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
       children: [
-        Row(
-          children: [
-            _tile(_options[0]),
-            const SizedBox(width: 12),
-            _tile(_options[1]),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            _tile(_options[2]),
-            const SizedBox(width: 12),
-            _tile(_options[3]),
-          ],
-        ),
+        for (final option in _options)
+          _chip(
+            label: option.label,
+            icon: option.icon,
+            color: StatusBadge.colorFor(option.value),
+            selected: selected == option.value,
+            onTap: () => onSelected(option.value),
+          ),
       ],
-    );
-  }
-
-  Widget _tile(
-    ({String value, String label, IconData icon, Color color}) option,
-  ) {
-    final bool isSelected = selected == option.value;
-
-    return Expanded(
-      child: InkWell(
-        onTap: () => onSelected(option.value),
-        borderRadius: BorderRadius.circular(15),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 8),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? option.color.withValues(alpha: 0.09)
-                : Colors.white,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: isSelected ? option.color : Colors.grey.shade200,
-              width: isSelected ? 1.6 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(option.icon, color: option.color, size: 25),
-              const SizedBox(height: 9),
-              Text(
-                option.label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? option.color : AppColors.navy,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Icon(
-                isSelected ? Icons.check_circle : Icons.circle_outlined,
-                size: 16,
-                color: isSelected ? option.color : Colors.grey.shade300,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
 
-/// Three crowd levels, side by side.
+/// Three crowd levels as choice chips.
 class CrowdSelector extends StatelessWidget {
   const CrowdSelector({
     super.key,
@@ -121,88 +81,30 @@ class CrowdSelector extends StatelessWidget {
     required this.onSelected,
   });
 
-  final int selected;
+  final int? selected;
   final ValueChanged<int> onSelected;
 
-  static const List<({int value, String label, String hint, IconData icon})>
-  _options = [
-    (
-      value: 1,
-      label: 'Faible',
-      hint: 'Peu de monde',
-      icon: Icons.person_outline,
-    ),
-    (value: 2, label: 'Moyenne', hint: 'Modéré', icon: Icons.people_outline),
-    (
-      value: 3,
-      label: 'Élevée',
-      hint: 'Très rempli',
-      icon: Icons.groups_rounded,
-    ),
+  static const List<({int value, String label, IconData icon})> _options = [
+    (value: 1, label: 'Faible', icon: Icons.person_outline),
+    (value: 2, label: 'Moyenne', icon: Icons.people_outline),
+    (value: 3, label: 'Élevée', icon: Icons.groups_rounded),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
       children: [
-        for (int i = 0; i < _options.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: _tile(_options[i])),
-        ],
-      ],
-    );
-  }
-
-  Widget _tile(({int value, String label, String hint, IconData icon}) option) {
-    final bool isSelected = selected == option.value;
-
-    return InkWell(
-      onTap: () => onSelected(option.value),
-      borderRadius: BorderRadius.circular(15),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primaryBlue.withValues(alpha: 0.09)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: isSelected ? AppColors.primaryBlue : Colors.grey.shade200,
-            width: isSelected ? 1.6 : 1,
+        for (final option in _options)
+          _chip(
+            label: option.label,
+            icon: option.icon,
+            color: AppColors.primaryBlue,
+            selected: selected == option.value,
+            onTap: () => onSelected(option.value),
           ),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              option.icon,
-              color: isSelected ? AppColors.primaryBlue : Colors.grey.shade500,
-              size: 26,
-            ),
-            const SizedBox(height: 9),
-            Text(
-              option.label,
-              style: const TextStyle(
-                color: AppColors.navy,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              option.hint,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 10),
-            ),
-            const SizedBox(height: 8),
-            Icon(
-              isSelected ? Icons.check_circle : Icons.circle_outlined,
-              size: 16,
-              color: isSelected ? AppColors.primaryBlue : Colors.grey.shade300,
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

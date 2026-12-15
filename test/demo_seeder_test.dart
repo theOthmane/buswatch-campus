@@ -81,7 +81,7 @@ void main() {
 
     for (final report in reports) {
       final DateTime reportedAt = DateTime.parse(
-        report['reported_at'] as String,
+        report['created_at'] as String,
       );
 
       expect(reportedAt.isAfter(cutoff), isTrue);

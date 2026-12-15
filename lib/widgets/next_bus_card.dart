@@ -58,38 +58,6 @@ class NextBusCard extends StatelessWidget {
       );
     }
 
-    if (report!.status == 'PANNE') {
-      return _card(
-        child: Row(
-          children: [
-            _iconBox(Icons.warning_amber_rounded, Colors.red),
-            const SizedBox(width: 13),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Bus en panne',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Aucune arrivée estimée pour le moment.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ),
-            StatusBadge(status: report!.status, dense: true),
-          ],
-        ),
-      );
-    }
-
     final StopEta? upcoming = next;
 
     return _card(
@@ -111,6 +79,14 @@ class NextBusCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: AppColors.navy,
                 ),
+              ),
+              const Spacer(),
+              StatusBadge(status: report!.status, dense: true),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.grey.shade400,
+                size: 20,
               ),
             ],
           ),
