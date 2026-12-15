@@ -6,10 +6,11 @@ import '../models/report_entry.dart';
 import '../services/line_search.dart';
 import '../theme/app_colors.dart';
 import '../widgets/line_card.dart';
+import '../widgets/line_search_field.dart';
 import '../widgets/report_card.dart';
 import '../widgets/section_title.dart';
 
-/// Home tab: welcome banner, key figures, search, lines and recent reports.
+/// Home tab: welcome banner, search, lines and recent reports.
 class HomeTab extends StatefulWidget {
   const HomeTab({
     super.key,
@@ -43,69 +44,62 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
+    final List<BusLine> lines = filteredLines;
+
+    // Rows are built lazily by ListView.builder; each entry creates one row.
+    final List<Widget Function()> rows = [
+      _buildWelcomeHeader,
+      () => const SizedBox(height: 17),
+      () => LineSearchField(
+        hintText: 'Rechercher une ligne ou un arrêt...',
+        initialText: searchQuery,
+        onChanged: (value) => setState(() => searchQuery = value),
+      ),
+      () => const SizedBox(height: 25),
+      () => const SectionTitle(
+        title: 'Lignes disponibles',
+        subtitle: 'Choisissez une ligne pour consulter son trajet.',
+      ),
+      if (lines.isEmpty)
+        () => _buildEmpty(
+          icon: Icons.search_off_rounded,
+          title: 'Aucune ligne trouvée.',
+          subtitle: 'Essayez un autre nom ou arrêt.',
+        )
+      else
+        for (final BusLine line in lines)
+          () => LineCard(line: line, onTap: () => widget.onOpenLine(line)),
+      () => const SizedBox(height: 15),
+      () => const SectionTitle(
+        title: 'Signalements récents',
+        subtitle: 'Les dernières informations partagées.',
+      ),
+      if (widget.reports.isEmpty)
+        () => _buildEmpty(
+          icon: Icons.notifications_none_rounded,
+          title: 'Aucun signalement pour le moment.',
+          subtitle: 'Soyez le premier à signaler un bus.',
+        )
+      else
+        for (final ReportEntry entry in widget.reports)
+          () => ReportCard(entry: entry),
+      () => const SizedBox(height: 15),
+      () => Center(
+        child: Text(
+          'BusWatch Campus • EST Nador',
+          style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
+        ),
+      ),
+    ];
+
     return RefreshIndicator(
       color: AppColors.primaryBlue,
       onRefresh: widget.onRefresh,
-      child: ListView(
+      child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 90),
-        children: [
-          _buildWelcomeHeader(),
-          const SizedBox(height: 17),
-          Row(
-            children: [
-              _buildStatCard(
-                icon: Icons.route_rounded,
-                value: '${widget.lines.length}',
-                label: 'Lignes disponibles',
-              ),
-              const SizedBox(width: 12),
-              _buildStatCard(
-                icon: Icons.notifications_active_outlined,
-                value: '${widget.reports.length}',
-                label: 'Signalements',
-              ),
-            ],
-          ),
-          const SizedBox(height: 25),
-          _buildSearchField(),
-          const SizedBox(height: 25),
-          const SectionTitle(
-            title: 'Lignes disponibles',
-            subtitle: 'Choisissez une ligne pour consulter son trajet.',
-          ),
-          if (filteredLines.isEmpty)
-            _buildEmpty(
-              icon: Icons.search_off_rounded,
-              title: 'Aucune ligne trouvée.',
-              subtitle: 'Essayez un autre nom ou arrêt.',
-            )
-          else
-            ...filteredLines.map(
-              (line) =>
-                  LineCard(line: line, onTap: () => widget.onOpenLine(line)),
-            ),
-          const SizedBox(height: 15),
-          const SectionTitle(
-            title: 'Signalements récents',
-            subtitle: 'Les dernières informations partagées.',
-          ),
-          if (widget.reports.isEmpty)
-            _buildEmpty(
-              icon: Icons.notifications_none_rounded,
-              title: 'Aucun signalement pour le moment.',
-              subtitle: 'Soyez le premier à signaler un bus.',
-            )
-          else
-            ...widget.reports.map((entry) => ReportCard(entry: entry)),
-          const SizedBox(height: 15),
-          Center(
-            child: Text(
-              'BusWatch Campus • EST Nador',
-              style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
-            ),
-          ),
-        ],
+        itemCount: rows.length,
+        itemBuilder: (context, index) => rows[index](),
       ),
     );
   }
@@ -181,87 +175,6 @@ class _HomeTabState extends State<HomeTab> {
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildStatCard({
-    required IconData icon,
-    required String value,
-    required String label,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.primaryBlue.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: AppColors.primaryBlue, size: 23),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchField() {
-    return TextField(
-      onChanged: (value) => setState(() => searchQuery = value),
-      decoration: InputDecoration(
-        hintText: 'Rechercher une ligne ou un arrêt...',
-        hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade500),
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: AppColors.primaryBlue,
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.cardBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: AppColors.primaryBlue,
-            width: 1.4,
-          ),
-        ),
       ),
     );
   }
