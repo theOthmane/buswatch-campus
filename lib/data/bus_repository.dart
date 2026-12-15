@@ -2,7 +2,6 @@ import '../models/bus_line.dart';
 import '../models/bus_stop.dart';
 import '../models/report.dart';
 import '../models/report_entry.dart';
-import '../services/eta_calculator.dart';
 import 'db_helper.dart';
 
 /// Single entry point for reading and writing app data.
@@ -53,7 +52,7 @@ class BusRepository {
       'reports',
       where: 'line_id = ?',
       whereArgs: [lineId],
-      orderBy: 'reported_at DESC, id DESC',
+      orderBy: 'created_at DESC, id DESC',
       limit: 1,
     );
 
@@ -62,28 +61,24 @@ class BusRepository {
     return Report.fromMap(rows.first);
   }
 
-  /// Reports from the last [reportMaxAge], newest first.
+  /// The latest [limit] reports across all lines, newest first, whatever
+  /// their age. [now] is kept for caller compatibility and is unused.
   Future<List<ReportEntry>> getRecentReports({
     int limit = 5,
     DateTime? now,
   }) async {
-    final String cutoff = (now ?? DateTime.now())
-        .subtract(reportMaxAge)
-        .toIso8601String();
-
     final rows = await _db.rawQuery(
       '''
-      SELECT r.id, r.line_id, r.stop_id, r.status, r.crowd_level, r.reported_at,
+      SELECT r.id, r.line_id, r.stop_id, r.status, r.crowd_level, r.created_at,
              l.code AS line_code, l.name AS line_name,
              s.name AS stop_name
       FROM reports r
       INNER JOIN bus_lines l ON l.id = r.line_id
       INNER JOIN bus_stops s ON s.id = r.stop_id
-      WHERE r.reported_at >= ?
-      ORDER BY r.reported_at DESC, r.id DESC
+      ORDER BY r.created_at DESC, r.id DESC
       LIMIT ?
       ''',
-      [cutoff, limit],
+      [limit],
     );
 
     return rows

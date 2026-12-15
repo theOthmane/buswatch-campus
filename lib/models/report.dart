@@ -30,7 +30,7 @@ class Report {
       'stop_id': stopId,
       'status': status,
       'crowd_level': crowdLevel,
-      'reported_at': reportedAt.toIso8601String(),
+      'created_at': reportedAt.toIso8601String(),
     };
   }
 
@@ -41,7 +41,7 @@ class Report {
       stopId: map['stop_id'] as int,
       status: map['status'] as String,
       crowdLevel: map['crowd_level'] as int,
-      reportedAt: DateTime.parse(map['reported_at'] as String),
+      reportedAt: DateTime.parse(map['created_at'] as String),
     );
   }
 }

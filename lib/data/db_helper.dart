@@ -12,7 +12,7 @@ class DBHelper {
 
   static final DBHelper instance = DBHelper._();
 
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
   static const String databaseName = 'buswatch.db';
 
   Database? _database;
@@ -35,7 +35,7 @@ class DBHelper {
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: createSchema,
       onUpgrade: (db, oldVersion, newVersion) async {
-        // v1 -> v2 added bus_lines.code and bus_lines.color_hex. The app has
+        // v2 -> v3 renamed reports.reported_at to created_at. The app has
         // not shipped yet, so the demo database is rebuilt rather than
         // migrated row by row.
         await dropSchema(db);
@@ -77,7 +77,7 @@ class DBHelper {
           CHECK(status IN ('PASSAGE', 'COMPLET', 'RETARD', 'PANNE')),
         crowd_level INTEGER NOT NULL
           CHECK(crowd_level BETWEEN 1 AND 3),
-        reported_at TEXT NOT NULL,
+        created_at TEXT NOT NULL,
         FOREIGN KEY (line_id) REFERENCES bus_lines(id) ON DELETE CASCADE,
         FOREIGN KEY (stop_id) REFERENCES bus_stops(id) ON DELETE CASCADE
       )
@@ -85,7 +85,7 @@ class DBHelper {
 
     await db.execute('CREATE INDEX idx_stops_line ON bus_stops(line_id)');
     await db.execute(
-      'CREATE INDEX idx_reports_line_date ON reports(line_id, reported_at)',
+      'CREATE INDEX idx_reports_line_date ON reports(line_id, created_at)',
     );
   }
 
