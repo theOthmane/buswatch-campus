@@ -132,6 +132,53 @@ void main() {
     expect(etas[2].label, '07:46');
   });
 
+  test('minutesToNextStop counts from now and never goes negative', () {
+    final etas = EtaCalculator.compute(
+      report: reportAt(2, DateTime(2026, 1, 1, 8, 10)),
+      stops: stops,
+      now: DateTime(2026, 1, 1, 8, 12),
+    );
+
+    expect(EtaCalculator.nextStop(etas)?.stop.id, 3);
+    expect(
+      EtaCalculator.minutesToNextStop(
+        etas: etas,
+        now: DateTime(2026, 1, 1, 8, 12),
+      ),
+      4,
+    );
+    expect(
+      EtaCalculator.minutesToNextStop(etas: etas, now: DateTime(2026, 1, 1, 9)),
+      0,
+    );
+    expect(
+      EtaCalculator.minutesToNextStop(etas: const [], now: DateTime(2026)),
+      isNull,
+    );
+  });
+
+  test('reportedStopName finds the stop or returns an empty string', () {
+    final DateTime at = DateTime(2026, 1, 1, 8, 10);
+
+    expect(
+      EtaCalculator.reportedStopName(report: reportAt(2, at), stops: stops),
+      'Centre-Ville',
+    );
+    expect(
+      EtaCalculator.reportedStopName(report: reportAt(99, at), stops: stops),
+      '',
+    );
+    expect(EtaCalculator.reportedStopName(report: null, stops: stops), '');
+  });
+
+  test('formatReportDate uses dd/MM/yyyy à HH:mm', () {
+    expect(
+      EtaCalculator.formatReportDate(reportAt(2, DateTime(2026, 3, 5, 8, 7))),
+      '05/03/2026 à 08:07',
+    );
+    expect(EtaCalculator.formatReportDate(null), '');
+  });
+
   test('an empty stop list returns no ETA', () {
     final etas = EtaCalculator.compute(
       report: reportAt(2, DateTime(2026, 1, 1, 8, 10)),

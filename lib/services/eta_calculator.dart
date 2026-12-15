@@ -95,6 +95,52 @@ class EtaCalculator {
     return result;
   }
 
+  /// First upcoming stop, or null when there is none.
+  static StopEta? nextStop(List<StopEta> etas) {
+    for (final StopEta eta in etas) {
+      if (eta.isUpcoming) return eta;
+    }
+
+    return null;
+  }
+
+  /// Whole minutes between [now] and the next upcoming stop, never negative.
+  ///
+  /// Returns null when there is no upcoming stop.
+  static int? minutesToNextStop({
+    required List<StopEta> etas,
+    required DateTime now,
+  }) {
+    final DateTime? time = nextStop(etas)?.time;
+    if (time == null) return null;
+
+    final int minutes = time.difference(now).inMinutes;
+
+    return minutes < 0 ? 0 : minutes;
+  }
+
+  /// Name of the stop the report refers to, or an empty string.
+  static String reportedStopName({
+    required Report? report,
+    required List<BusStop> stops,
+  }) {
+    if (report == null) return '';
+
+    for (final BusStop stop in stops) {
+      if (stop.id == report.stopId) return stop.name;
+    }
+
+    return '';
+  }
+
+  /// Report date as `dd/MM/yyyy à HH:mm` in local time, or an empty string.
+  static String formatReportDate(Report? report) {
+    if (report == null) return '';
+
+    return DateFormat("dd/MM/yyyy 'à' HH:mm")
+        .format(report.reportedAt.toLocal());
+  }
+
   /// Remaining cooldown before a new report is allowed on the same line.
   ///
   /// Returns [Duration.zero] when the report is allowed. The remaining time is
