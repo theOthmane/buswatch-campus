@@ -34,15 +34,25 @@ formulaire. Les exceptions techniques ne sont envoyées que dans `debugPrint`.
 
 ## 3. Équipe et rôles
 
-| Membre | Partie | Branche | Fichiers principaux |
-|---|---|---|---|
-| À compléter (nom de l'étudiant) | UI / Accueil | `feat/ui-home` | `main.dart`, `theme/`, `screens/home_screen.dart`, `screens/home_tab.dart`, `screens/lines_tab.dart`, `services/line_search.dart`, widgets d'accueil, `test/search_test.dart` |
-| À compléter (nom de l'étudiant) | ETA / SQLite | `feat/eta-sqlite` | `models/`, `data/` (db_helper, demo_seeder, bus_repository), `services/eta_calculator.dart`, `screens/line_detail_screen.dart`, widgets de détail, tests associés |
-| À compléter (nom de l'étudiant) | Formulaire / anti-spam | `feat/report-form` | `screens/add_report_screen.dart`, `widgets/status_badge.dart`, `widgets/crowd_chip.dart`, champs du formulaire, `test/anti_spam_test.dart` |
+| Membre | Rôle |
+|---|---|
+| Sami SAHNOUNI | Application Flutter, SQLite, APK |
+| Othmane BEN ATMANE | Recherche, analyse des besoins, spécifications |
+| Taha LAYOUNI | Tests, interfaces, présentation |
 
-Le propriétaire du dépôt (`theOthmane`) fusionne les Pull Requests et prépare les
-livrables. **Les noms complets des membres sont à confirmer avant la soutenance**
-(le tableau « qui a fait quoi » du rapport reprend exactement cette répartition).
+Encadrant : M. Ouzayr RABHI. ILCS S3, EST Nador, 2026/2027. Module : Développement Mobile.
+
+### Découpage du code (branches)
+
+| Partie | Branche | Fichiers principaux |
+|---|---|---|
+| UI / Accueil | `feat/ui-home` | `main.dart`, `theme/`, `screens/home_screen.dart`, `screens/home_tab.dart`, `screens/lines_tab.dart`, `services/line_search.dart`, widgets d'accueil, `test/search_test.dart` |
+| ETA / SQLite | `feat/eta-sqlite` | `models/`, `data/` (db_helper, demo_seeder, bus_repository), `services/eta_calculator.dart`, `screens/line_detail_screen.dart`, widgets de détail, tests associés |
+| Formulaire / anti-spam | `feat/report-form` | `screens/add_report_screen.dart`, `widgets/status_badge.dart`, `widgets/crowd_chip.dart`, champs du formulaire, `test/anti_spam_test.dart` |
+
+Chaque partie a été intégrée par Pull Request (#1 à #3), puis les corrections de
+revue par la PR #4. Personne ne pousse directement sur `main` ; le propriétaire du
+dépôt (`theOthmane`) fusionne les Pull Requests et prépare les livrables.
 
 ## 4. Technologies et packages
 
